@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+.pytest_cache/
+
+# Virtual environment and environment variables
+venv/
+.env
+.env.*
+!.env.example
+
+# Local databases
+*.db
+*.sqlite3
+
+# ChromaDB
+chroma_db/
+chroma_test_db/
+
+# Uploaded documents
+documents/
+
+# Logs
+logs/
+*.log
+
+# Evaluation reports
+evaluation_reports/
+
+# IDE and editor
+.vscode/
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Runtime application data
+collections.json
+document_registry.json

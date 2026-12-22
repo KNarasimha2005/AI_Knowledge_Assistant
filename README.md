@@ -1,0 +1,530 @@
+# AI Knowledge Assistant
+
+A hybrid Retrieval-Augmented Generation (RAG) application that allows users to upload documents and ask questions using natural language.
+
+The application combines semantic search, keyword-based retrieval, Reciprocal Rank Fusion (RRF), and Cross-Encoder reranking to retrieve relevant document content and generate context-grounded answers.
+
+Built with **FastAPI, Streamlit, LangChain, ChromaDB, and Ollama/Groq**.
+
+## Key Features
+
+### AI-powered document question answering
+
+- Ask questions about uploaded documents.
+- Supports PDF, DOCX, and TXT files.
+- Hybrid retrieval using dense and BM25 search.
+- Weighted Reciprocal Rank Fusion (RRF).
+- Cross-Encoder reranking.
+- Streaming and standard question-answering endpoints.
+- Context-grounded answers with fallback responses when information is unavailable.
+- Follow-up question understanding and conversation context.
+
+### User authentication and security
+
+- User registration and login.
+- JWT-based authentication.
+- Password hashing using Argon2.
+- User-specific document access and isolation.
+
+### Document management
+
+- Upload and manage documents.
+- Document metadata, categories, and tags.
+- Search, filtering, and sorting.
+- Document preview and download.
+- Bulk document operations.
+- Document reprocessing.
+- ZIP download.
+- Document collections.
+- Document sharing with view/download permissions.
+- Document version management and restoration.
+- Document activity tracking.
+
+### Chat management
+
+- Create and manage chat sessions.
+- Conversation history.
+- Conversation summaries.
+- Context-aware follow-up questions.
+
+### Evaluation and performance
+
+- Retrieval evaluation.
+- Answer-quality evaluation.
+- Precision@K, Recall@K, Hit Rate@K, and MRR.
+- Answer relevance, faithfulness, and correctness evaluation.
+- Retrieval and pipeline performance benchmarking.
+- JSON and CSV evaluation reports.
+
+## Technology Stack
+
+| Component                 | Technology                           |
+| ------------------------- | ------------------------------------ |
+| Backend                   | FastAPI                              |
+| Frontend                  | Streamlit                            |
+| Programming language      | Python                               |
+| LLM orchestration         | LangChain                            |
+| Vector database           | ChromaDB                             |
+| Embeddings                | HuggingFace Sentence Transformers    |
+| Embedding model           | all-MiniLM-L6-v2                     |
+| Dense retrieval           | ChromaDB                             |
+| Keyword retrieval         | BM25                                 |
+| Hybrid ranking            | Weighted Reciprocal Rank Fusion      |
+| Reranking                 | Sentence Transformers Cross-Encoder  |
+| Reranker model            | cross-encoder/ms-marco-MiniLM-L-6-v2 |
+| LLM providers             | Ollama and Groq                      |
+| Authentication            | JWT                                  |
+| Password hashing          | Argon2                               |
+| Database                  | SQLite                               |
+| Document processing       | PyPDF, docx2txt                      |
+| Environment configuration | python-dotenv                        |
+| Automated testing         | pytest                               |
+
+## System Architecture
+
+```text
+                  User
+                   |
+                   v
+          Streamlit Frontend
+                   |
+                   v
+             FastAPI Backend
+                   |
+          Authentication Layer
+                   |
+                   v
+          Document Management
+                   |
+          Document Processing
+                   |
+          Text Extraction
+                   |
+          Text Chunking
+          (1000 / 200 overlap)
+                   |
+                   v
+             ChromaDB
+          knowledge_base
+                   |
+                   v
+              RAG Pipeline
+                   |
+          +--------+--------+
+          |                 |
+          v                 v
+      Dense Search       BM25 Search
+          |                 |
+          +--------+--------+
+                   |
+                   v
+          Weighted RRF Fusion
+                   |
+                   v
+          Cross-Encoder Reranker
+                   |
+                   v
+           Relevant Context
+                   |
+                   v
+             LLM Provider
+             /         \
+          Ollama       Groq
+             \         /
+                   |
+                   v
+            Generated Answer
+                   |
+                   v
+            Streamlit UI
+```
+
+## Project Structure
+
+```text
+AI_Knowledge_Assistant/
+│
+├── backend/
+│   ├── api/
+│   │   └── routes.py
+│   │
+│   ├── auth/
+│   │   └── authentication.py
+│   │
+│   ├── document_management/
+│   │   ├── activity_log.py
+│   │   ├── collections.py
+│   │   └── document_registry.py
+│   │
+│   ├── embeddings/
+│   │   └── embedding_model.py
+│   │
+│   ├── evaluation/
+│   │   ├── answer_evaluation_dataset.py
+│   │   ├── answer_evaluation_runner.py
+│   │   ├── answer_evaluator.py
+│   │   ├── evaluation_dataset.py
+│   │   ├── evaluation_runner.py
+│   │   ├── performance_benchmark.py
+│   │   └── rag_evaluator.py
+│   │
+│   ├── loaders/
+│   │   ├── pdf_loader.py
+│   │   ├── docx_loader.py
+│   │   └── txt_loader.py
+│   │
+│   ├── processing/
+│   │   └── chunking.py
+│   │
+│   ├── rag/
+│   │   ├── chain.py
+│   │   └── prompt.py
+│   │
+│   ├── reranking/
+│   │   └── reranker.py
+│   │
+│   ├── retrieval/
+│   │   ├── dense_search.py
+│   │   ├── bm25_search.py
+│   │   └── hybrid_search.py
+│   │
+│   ├── services/
+│   │   ├── chat_history.py
+│   │   └── llm_service.py
+│   │
+│   ├── vectorstore/
+│   │   └── chroma_db.py
+│   │
+│   └── main.py
+│
+├── frontend/
+│   └── app.py
+│
+├── tests/
+│   ├── test_bm25_search.py
+│   ├── test_dense_search.py
+│   ├── test_embedding_model.py
+│   ├── test_hybrid_search.py
+│   ├── test_rag_chain.py
+│   └── test_reranker.py
+│
+├── evaluation_reports/
+│
+├── documents/
+├── chroma_db/
+├── logs/
+│
+├── requirements.txt
+├── .env
+└── README.md
+```
+
+Runtime directories and local databases are created or populated as the application runs.
+
+## Installation and Setup
+
+### 1. Clone or download the project
+
+Open a terminal in the project directory:
+
+```powershell
+cd AI_Knowledge_Assistant
+```
+
+### 2. Create a virtual environment
+
+```powershell
+python -m venv venv
+```
+
+Activate it:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+### 3. Install dependencies
+
+```powershell
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### 4. Configure environment variables
+
+Create a `.env` file in the project root.
+
+Example configuration:
+
+```env
+# LLM configuration
+LLM_PROVIDER=ollama
+OLLAMA_MODEL=llama3.2
+
+# Groq configuration (used when LLM_PROVIDER=groq)
+GROQ_API_KEY=
+GROQ_MODEL=openai/gpt-oss-120b
+
+# Authentication
+JWT_SECRET_KEY=replace_with_a_secure_random_secret
+```
+
+Generate a secure JWT secret using:
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Copy the generated value into `JWT_SECRET_KEY`.
+
+Never commit your actual `.env` file or API keys to a public repository.
+
+### 5. Configure Ollama
+
+Install Ollama and ensure its local service is running.
+
+Download the default model:
+
+```powershell
+ollama pull llama3.2
+```
+
+The application uses Ollama by default.
+
+To use another installed Ollama model, update `OLLAMA_MODEL` in `.env`.
+
+Alternatively, configure Groq:
+
+```env
+LLM_PROVIDER=groq
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=openai/gpt-oss-120b
+```
+
+The HuggingFace embedding model and Cross-Encoder model are downloaded automatically when first required.
+
+### 6. Start the backend
+
+Create the logging directory if it does not already exist:
+
+```powershell
+New-Item -ItemType Directory -Force logs
+```
+
+Start FastAPI:
+
+```powershell
+uvicorn backend.main:app --port 8000 --log-level debug
+```
+
+Backend URL:
+
+```text
+http://127.0.0.1:8000
+```
+
+Swagger API documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+### 7. Start the frontend
+
+Open a second terminal, activate the virtual environment, and run:
+
+```powershell
+streamlit run frontend/app.py --server.port 8505
+```
+
+Frontend URL:
+
+```text
+http://localhost:8505
+```
+
+Register an account or log in to start using the application.
+
+## RAG Implementation Details
+
+### Document chunking
+
+Documents are split using LangChain's `RecursiveCharacterTextSplitter`.
+
+| Setting       | Value |
+| ------------- | ----: |
+| Chunk size    |  1000 |
+| Chunk overlap |   200 |
+
+### Embeddings
+
+The application uses:
+
+```text
+sentence-transformers/all-MiniLM-L6-v2
+```
+
+The embedding model is cached using `lru_cache` to avoid repeatedly loading the model.
+
+### Hybrid retrieval
+
+The retrieval pipeline combines:
+
+1. Dense retrieval using ChromaDB.
+2. Keyword retrieval using BM25.
+3. Weighted Reciprocal Rank Fusion.
+
+Default configuration:
+
+| Parameter               | Value |
+| ----------------------- | ----: |
+| Dense weight            |   1.0 |
+| BM25 weight             |   1.0 |
+| RRF constant            |    60 |
+| Initial retrieval count |    10 |
+| Final hybrid results    |     5 |
+
+### Cross-Encoder reranking
+
+Retrieved documents are reranked using:
+
+```text
+cross-encoder/ms-marco-MiniLM-L-6-v2
+```
+
+The reranking stage:
+
+- Calculates relevance scores for question-document pairs.
+- Sorts documents by relevance.
+- Filters documents below the configured relevance threshold.
+- Removes duplicate pages.
+- Returns the highest-ranked results.
+
+### LLM generation
+
+The application supports two LLM providers:
+
+- Ollama for locally hosted models.
+- Groq for cloud-hosted inference.
+
+The RAG prompt enforces document-grounded answers and avoids adding unsupported information.
+
+## API Overview
+
+The main API routes include:
+
+| Method | Endpoint                                                  | Description               |
+| ------ | --------------------------------------------------------- | ------------------------- |
+| POST   | `/auth/register`                                          | Register a user           |
+| POST   | `/auth/login`                                             | Authenticate a user       |
+| GET    | `/auth/me`                                                | Get current user          |
+| POST   | `/upload`                                                 | Upload a document         |
+| POST   | `/ask`                                                    | Ask a question            |
+| POST   | `/ask/stream`                                             | Stream an answer          |
+| GET    | `/documents`                                              | List accessible documents |
+| GET    | `/documents/shared`                                       | List shared documents     |
+| POST   | `/documents/{filename}/share`                             | Share a document          |
+| GET    | `/documents/{filename}/preview`                           | Preview a document        |
+| GET    | `/documents/{filename}/download`                          | Download a document       |
+| POST   | `/documents/{filename}/reprocess`                         | Reprocess a document      |
+| GET    | `/documents/{filename}/versions`                          | List document versions    |
+| POST   | `/documents/{filename}/versions`                          | Create a version          |
+| POST   | `/documents/{filename}/versions/{version_number}/restore` | Restore a version         |
+| GET    | `/collections`                                            | List collections          |
+| POST   | `/collections`                                            | Create a collection       |
+| POST   | `/chats`                                                  | Create a chat session     |
+| GET    | `/chats`                                                  | List chat sessions        |
+
+For complete endpoint details and request schemas, visit:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+## Running Automated Tests
+
+The project includes automated tests for retrieval, embeddings, reranking, and the RAG chain.
+
+Run the test suite:
+
+```powershell
+python -m pytest tests/ -v
+```
+
+Run an individual test module:
+
+```powershell
+python -m pytest tests/test_hybrid_search.py -v
+```
+
+## Running Evaluation
+
+### Retrieval evaluation
+
+```powershell
+python -m backend.evaluation.evaluation_runner
+```
+
+Evaluates retrieval performance using the project's retrieval evaluation dataset.
+
+### Answer-quality evaluation
+
+```powershell
+python -m backend.evaluation.answer_evaluation_runner
+```
+
+Evaluates generated answers for:
+
+- Answer relevance.
+- Faithfulness to the provided context.
+- Answer correctness.
+
+### Performance benchmarking
+
+```powershell
+python -m backend.evaluation.performance_benchmark
+```
+
+Measures retrieval and pipeline execution performance.
+
+Evaluation reports are exported in JSON and CSV formats under:
+
+```text
+evaluation_reports/
+```
+
+## Logging
+
+Application logging is configured in `backend/main.py`.
+
+Logs are written to:
+
+```text
+logs/app.log
+```
+
+The application uses INFO-level logging by default, with more detailed diagnostic logging available when required.
+
+## Security
+
+- JWT-based authentication.
+- Argon2 password hashing.
+- User-specific document isolation.
+- Permission-based document sharing.
+- Access validation for document previews and downloads.
+- Environment-based storage of secret configuration.
+
+## Future Improvements
+
+Potential extensions include:
+
+- More advanced retrieval strategies.
+- Improved evaluation datasets and automated quality comparisons.
+- Additional LLM providers.
+- Deployment using Docker.
+- Production database integration.
+- More comprehensive monitoring and observability.
+
+## License
+
+Add an appropriate license before distributing or publishing this project.
