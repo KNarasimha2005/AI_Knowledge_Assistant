@@ -20,7 +20,7 @@ pypdf
 docx2txt
 
 python-dotenv
-streamlit
+streamlit[pdf]
 requests
 PyJWT
 pwdlib[argon2]
