@@ -15,7 +15,9 @@ from pathlib import Path
 
 API_URL = st.secrets.get(
     "API_URL",
-    os.getenv("API_URL", "https://typing-limit-tri-perception.trycloudflare.com"),
+    os.getenv(
+        "API_URL", "https://governmental-value-wooden-notebook.trycloudflare.com"
+    ),
 )
 
 st.set_page_config(
