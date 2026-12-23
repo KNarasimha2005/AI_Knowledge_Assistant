@@ -534,7 +534,7 @@ def get_shared_documents():
         else:
             st.error(f"Unable to load shared documents: {error}")
 
-        return []
+        return {"shared_documents": [], "total": 0}
 
 
 def get_document_versions(filename):
