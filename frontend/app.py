@@ -1,7 +1,7 @@
 import json
 from datetime import datetime
 from urllib.parse import quote
-
+import os
 import requests
 import streamlit as st
 import csv
@@ -13,7 +13,12 @@ from pathlib import Path
 # CONFIGURATION
 # ==========================================
 
-API_URL = "http://127.0.0.1:8000"
+API_URL = st.secrets.get(
+    "API_URL",
+    os.getenv(
+        "API_URL", "https://cancer-vermont-breeds-demonstrated.trycloudflare.com"
+    ),
+)
 
 st.set_page_config(
     page_title="AI Knowledge Assistant",
