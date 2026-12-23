@@ -1,12 +1,15 @@
 
 import sqlite3
+import os
 import uuid
 from pathlib import Path
 from datetime import datetime, timezone
 from contextlib import contextmanager
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DB_PATH = PROJECT_ROOT / "chat_history.db"
+DATA_DIR = Path(os.getenv("DATA_DIR") or PROJECT_ROOT)
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+DB_PATH = DATA_DIR / "chat_history.db"
 
 
 @contextmanager

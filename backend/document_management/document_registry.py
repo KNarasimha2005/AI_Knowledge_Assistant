@@ -1,9 +1,14 @@
 import json
+import os
 from pathlib import Path
 from datetime import datetime, timezone
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-REGISTRY_FILE = PROJECT_ROOT / "document_registry.json"
+
+DATA_DIR = Path(os.getenv("DATA_DIR") or PROJECT_ROOT)
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+REGISTRY_FILE = DATA_DIR / "document_registry.json"
 
 
 # ------------------------------------------

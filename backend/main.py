@@ -1,13 +1,19 @@
 from fastapi import FastAPI
 import logging
+from pathlib import Path
+from dotenv import load_dotenv
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(PROJECT_ROOT / ".env")
+LOGS_DIR = PROJECT_ROOT / "logs"
+LOGS_DIR.mkdir(parents=True, exist_ok=True)
 # Configure application-wide logging
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S",
     handlers=[
-        logging.FileHandler("logs/app.log", mode="a", encoding="utf-8"),
+        logging.FileHandler(LOGS_DIR / "app.log", mode="a", encoding="utf-8"),
         logging.StreamHandler(),
     ],
 )

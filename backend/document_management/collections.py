@@ -1,12 +1,15 @@
 import json
 import uuid
-
+import os
 from pathlib import Path
 from datetime import datetime, timezone
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-COLLECTIONS_FILE = PROJECT_ROOT / "collections.json"
+DATA_DIR = Path(os.getenv("DATA_DIR") or PROJECT_ROOT)
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+COLLECTIONS_FILE = DATA_DIR / "collections.json"
 
 
 def load_collections():

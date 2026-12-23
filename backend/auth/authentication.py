@@ -10,12 +10,15 @@ from pwdlib import PasswordHash
 from fastapi import HTTPException, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
-# Database configuration
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DB_PATH = PROJECT_ROOT / "users.db"
-
 # Load environment variables
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(PROJECT_ROOT / ".env")
+
+# Database configuration
+DATA_DIR = Path(os.getenv("DATA_DIR") or PROJECT_ROOT)
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+DB_PATH = DATA_DIR / "users.db"
 
 # Security configuration
 SECRET_KEY = os.getenv("JWT_SECRET_KEY")
@@ -24,7 +27,7 @@ if not SECRET_KEY:
     raise RuntimeError("JWT_SECRET_KEY is missing from your .env file")
 
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
 
 password_hash = PasswordHash.recommended()
 

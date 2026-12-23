@@ -1,8 +1,10 @@
 # AI Knowledge Assistant
 
-A hybrid Retrieval-Augmented Generation (RAG) application that allows users to upload documents and ask questions using natural language.
+An AI-powered document intelligence application that enables users to upload, organize, and query their documents using natural language.
 
-The application combines semantic search, keyword-based retrieval, Reciprocal Rank Fusion (RRF), and Cross-Encoder reranking to retrieve relevant document content and generate context-grounded answers.
+Built using a hybrid Retrieval-Augmented Generation (RAG) architecture, the application combines dense semantic retrieval and BM25 keyword retrieval. Weighted Reciprocal Rank Fusion (RRF) merges the results, and a Cross-Encoder reranker improves retrieval relevance before the LLM generates context-grounded answers.
+
+The system supports multi-user authentication, document management, conversation history, context-aware follow-up questions, and retrieval and answer-quality evaluation.
 
 Built with **FastAPI, Streamlit, LangChain, ChromaDB, and Ollama/Groq**.
 
@@ -18,6 +20,7 @@ Built with **FastAPI, Streamlit, LangChain, ChromaDB, and Ollama/Groq**.
 - Streaming and standard question-answering endpoints.
 - Context-grounded answers with fallback responses when information is unavailable.
 - Follow-up question understanding and conversation context.
+- Automatic Ollama fallback when Groq encounters rate limits.
 
 ### User authentication and security
 
@@ -83,145 +86,148 @@ Built with **FastAPI, Streamlit, LangChain, ChromaDB, and Ollama/Groq**.
 ## System Architecture
 
 ```text
-                  User
-                   |
-                   v
-          Streamlit Frontend
-                   |
-                   v
-             FastAPI Backend
-                   |
-          Authentication Layer
-                   |
-                   v
-          Document Management
-                   |
-          Document Processing
-                   |
-          Text Extraction
-                   |
-          Text Chunking
-          (1000 / 200 overlap)
-                   |
-                   v
-             ChromaDB
-          knowledge_base
-                   |
-                   v
-              RAG Pipeline
-                   |
-          +--------+--------+
-          |                 |
-          v                 v
-      Dense Search       BM25 Search
-          |                 |
-          +--------+--------+
-                   |
-                   v
-          Weighted RRF Fusion
-                   |
-                   v
-          Cross-Encoder Reranker
-                   |
-                   v
-           Relevant Context
-                   |
-                   v
-             LLM Provider
-             /         \
-          Ollama       Groq
-             \         /
-                   |
-                   v
-            Generated Answer
-                   |
-                   v
-            Streamlit UI
+                    USER
+                      |
+                      v
+              Streamlit Frontend
+                      |
+                      v
+                FastAPI Backend
+                      |
+              Authentication Layer
+                      |
+          +-----------+-----------+
+          |                       |
+          v                       v
+   DOCUMENT INGESTION       QUESTION ANSWERING
+          |                       |
+     Upload Document         Ask a Question
+          |                       |
+          v                       v
+   Document Processing      Query Rewriting
+          |                       |
+          v                       v
+    Text Extraction         Hybrid Retrieval
+          |                  /          \
+          v                 v            v
+     Text Chunking      Dense Search   BM25 Search
+   (1000 / 200 overlap)      |            |
+          |                  +-----+------+
+          v                        |
+     Embeddings                    v
+          |                 Weighted RRF
+          v                        |
+       ChromaDB                    v
+    knowledge_base          Cross-Encoder
+          |                  Reranking
+          |                        |
+          +------------------------+
+                                   |
+                                   v
+                            Relevant Context
+                                   |
+                                   v
+                               Primary LLM
+                                   |
+                                  Groq
+                                   |
+                            Rate Limit Error?
+                                   |
+                                   v
+                             Ollama Fallback
+                                   |
+                                   v
+                            Generated Answer
+                                   |
+                                   v
+                             Streamlit UI
 ```
 
 ## Project Structure
 
 ```text
+
 AI_Knowledge_Assistant/
-│
-├── backend/
-│   ├── api/
-│   │   └── routes.py
-│   │
-│   ├── auth/
-│   │   └── authentication.py
-│   │
-│   ├── document_management/
-│   │   ├── activity_log.py
-│   │   ├── collections.py
-│   │   └── document_registry.py
-│   │
-│   ├── embeddings/
-│   │   └── embedding_model.py
-│   │
-│   ├── evaluation/
-│   │   ├── answer_evaluation_dataset.py
-│   │   ├── answer_evaluation_runner.py
-│   │   ├── answer_evaluator.py
-│   │   ├── evaluation_dataset.py
-│   │   ├── evaluation_runner.py
-│   │   ├── performance_benchmark.py
-│   │   └── rag_evaluator.py
-│   │
-│   ├── loaders/
-│   │   ├── pdf_loader.py
-│   │   ├── docx_loader.py
-│   │   └── txt_loader.py
-│   │
-│   ├── processing/
-│   │   └── chunking.py
-│   │
-│   ├── rag/
-│   │   ├── chain.py
-│   │   └── prompt.py
-│   │
-│   ├── reranking/
-│   │   └── reranker.py
-│   │
-│   ├── retrieval/
-│   │   ├── dense_search.py
-│   │   ├── bm25_search.py
-│   │   └── hybrid_search.py
-│   │
-│   ├── services/
-│   │   ├── chat_history.py
-│   │   └── llm_service.py
-│   │
-│   ├── vectorstore/
-│   │   └── chroma_db.py
-│   │
-│   └── main.py
-│
-├── frontend/
-│   └── app.py
-│
-├── tests/
-│   ├── test_bm25_search.py
-│   ├── test_dense_search.py
-│   ├── test_embedding_model.py
-│   ├── test_hybrid_search.py
-│   ├── test_rag_chain.py
-│   └── test_reranker.py
-│
-├── evaluation_reports/
-│
-├── documents/
-├── chroma_db/
-├── logs/
-│
-├── requirements.txt
-├── .env
-└── README.md
+|
+|-- backend/
+| |-- api/
+| | |-- routes.py
+| |
+| |-- auth/
+| | |-- authentication.py
+| |
+| |-- document_management/
+| | |-- activity_log.py
+| | |-- collections.py
+| | |-- document_registry.py
+| |
+| |-- embeddings/
+| | |-- embedding_model.py
+| |
+| |-- evaluation/
+| | |-- answer_evaluation_dataset.py
+| | |-- answer_evaluation_runner.py
+| | |-- answer_evaluator.py
+| | |-- evaluation_dataset.py
+| | |-- evaluation_runner.py
+| | |-- performance_benchmark.py
+| | |-- rag_evaluator.py
+| |
+| |-- loaders/
+| | |-- pdf_loader.py
+| | |-- docx_loader.py
+| | |-- txt_loader.py
+| |
+| |-- processing/
+| | |-- chunking.py
+| |
+| |-- rag/
+| | |-- chain.py
+| | |-- prompt.py
+| |
+| |-- reranking/
+| | |-- reranker.py
+| |
+| |-- retrieval/
+| | |-- dense_search.py
+| | |-- bm25_search.py
+| | |-- hybrid_search.py
+| |
+| |-- services/
+| | |-- chat_history.py
+| | |-- llm_service.py
+| |
+| |-- vectorstore/
+| | |-- chroma_db.py
+| |
+| |-- main.py
+|
+|-- frontend/
+| |-- app.py
+|
+|-- tests/
+| |-- test_bm25_search.py
+| |-- test_dense_search.py
+| |-- test_embedding_model.py
+| |-- test_hybrid_search.py
+| |-- test_rag_chain.py
+| |-- test_reranker.py
+|
+|-- requirements.txt
+|-- .env
+|-- README.md
 ```
 
 Runtime directories and local databases are created or populated as the application runs.
 
 ## Installation and Setup
+
+**Prerequisites:**
+
+- Python 3.12 or a compatible Python 3 version.
+- Git (for cloning the repository).
+- Ollama installed locally if using Ollama or automatic fallback.
+- A Groq API key if using Groq.
 
 ### 1. Clone or download the project
 
@@ -252,23 +258,33 @@ pip install -r requirements.txt
 
 ### 4. Configure environment variables
 
-Create a `.env` file in the project root.
+Create your local environment file by copying the example:
 
-Example configuration:
-
-```env
-# LLM configuration
-LLM_PROVIDER=ollama
-OLLAMA_MODEL=llama3.2
-
-# Groq configuration (used when LLM_PROVIDER=groq)
-GROQ_API_KEY=
-GROQ_MODEL=openai/gpt-oss-120b
-
-# Authentication
-JWT_SECRET_KEY=replace_with_a_secure_random_secret
+```powershell
+Copy-Item .env.example .env
 ```
 
+Open `.env` and configure the following variables:
+
+| Variable                      | Description                                      |
+| ----------------------------- | ------------------------------------------------ |
+| `LLM_PROVIDER`                | LLM provider: `groq` or `ollama`                 |
+| `GROQ_API_KEY`                | Your Groq API key                                |
+| `GROQ_MODEL`                  | Groq model name                                  |
+| `OLLAMA_MODEL`                | Local Ollama model used as fallback              |
+| `JWT_SECRET_KEY`              | Secret key used for JWT authentication           |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | JWT token expiration time in minutes             |
+| `DATA_DIR`                    | Directory for SQLite databases and JSON metadata |
+| `DOCUMENTS_DIR`               | Directory for uploaded documents                 |
+| `CHROMA_DB_DIR`               | Directory for the ChromaDB vector database       |
+
+Leave the storage directory variables empty to use the default local directories:
+
+- `DATA_DIR`: Project root directory.
+- `DOCUMENTS_DIR`: `documents/`
+- `CHROMA_DB_DIR`: `chroma_db/`
+
+For deployment, configure these variables to point to persistent storage directories.
 Generate a secure JWT secret using:
 
 ```powershell
@@ -277,23 +293,21 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 
 Copy the generated value into `JWT_SECRET_KEY`.
 
-Never commit your actual `.env` file or API keys to a public repository.
+**Important:**
 
-### 5. Configure Ollama
+- Never commit your actual `.env` file or API keys to GitHub.
+- `.env.example` contains placeholders only.
+- Ensure the configured LLM provider and its required credentials are available.
 
-Install Ollama and ensure its local service is running.
+### 5. Configure the LLM Provider
 
-Download the default model:
+The application supports two LLM providers: Groq and Ollama.
 
-```powershell
-ollama pull llama3.2
-```
+**Groq (default configuration)**
 
-The application uses Ollama by default.
+The supplied `.env.example` configures Groq as the primary LLM provider.
 
-To use another installed Ollama model, update `OLLAMA_MODEL` in `.env`.
-
-Alternatively, configure Groq:
+Add your Groq API key to `.env`:
 
 ```env
 LLM_PROVIDER=groq
@@ -301,15 +315,32 @@ GROQ_API_KEY=your_groq_api_key
 GROQ_MODEL=openai/gpt-oss-120b
 ```
 
-The HuggingFace embedding model and Cross-Encoder model are downloaded automatically when first required.
+**Ollama (local LLM)**
 
-### 6. Start the backend
-
-Create the logging directory if it does not already exist:
+To use Ollama as the primary provider, install Ollama and download the model:
 
 ```powershell
-New-Item -ItemType Directory -Force logs
+ollama pull llama3.2
 ```
+
+Update `.env`:
+
+```env
+LLM_PROVIDER=ollama
+OLLAMA_MODEL=llama3.2
+```
+
+**Automatic fallback**
+
+When Groq encounters a rate limit during RAG question rewriting or answer generation, the application can switch to Ollama automatically.
+
+For local deployment, ensure Ollama is installed, running, and has the configured model available.
+
+For cloud deployment, Ollama must be hosted separately and accessible to the backend. Installing the `langchain-ollama` package alone does not provide an Ollama server.
+
+The Hugging Face embedding model and Cross-Encoder model are downloaded automatically when first required.
+
+### 6. Start the backend
 
 Start FastAPI:
 
@@ -328,6 +359,8 @@ Swagger API documentation:
 ```text
 http://127.0.0.1:8000/docs
 ```
+
+These URLs are for local development only. They are accessible from the computer running the application. Other users must run their own backend and frontend instances, or use the publicly deployed application when available.
 
 ### 7. Start the frontend
 

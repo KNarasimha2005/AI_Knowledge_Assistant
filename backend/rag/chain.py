@@ -1,12 +1,12 @@
-import backend.rag.chain as rag_chain
 import os
 import logging
+
 from groq import RateLimitError
 
 from backend.retrieval.hybrid_search import hybrid_search
 from backend.reranking.reranker import rerank_documents
 from backend.services.llm_service import get_llm, get_ollama_llm
-import backend.rag.chain as rag_chain
+
 from backend.rag.prompt import (
     rag_prompt,
     question_rewrite_prompt,
@@ -111,7 +111,19 @@ def rewrite_question(question, chat_history, history_text, conversation_summary=
         chat_history=combined_history, question=question
     )
 
-    response = get_llm().invoke(messages)
+    try:
+        response = get_llm().invoke(messages)
+
+    except RateLimitError:
+        logger.warning(
+            "Groq rate limit exceeded during question rewriting. "
+            "Switching to Ollama."
+        )
+
+        fallback_llm = get_ollama_llm()
+        response = fallback_llm.invoke(messages)
+
+        logger.info("Ollama question rewriting fallback successful.")
 
     rewritten_question = response.content.strip()
 
@@ -302,37 +314,3 @@ def stream_answer(question, chat_history=None, user_id=None, conversation_summar
                 yield {"type": "token", "content": content}
 
         logger.info("Ollama streaming fallback successful.")
-
-
-def test_stream_answer_falls_back_to_ollama_on_rate_limit(monkeypatch):
-
-    class FakeRateLimitError(Exception):
-        pass
-
-    class FakeGroq:
-        def stream(self, messages):
-            raise FakeRateLimitError("Groq rate limit exceeded")
-
-    class FakeOllama:
-        def stream(self, messages):
-            yield MagicMock(content="Ollama ")
-            yield MagicMock(content="fallback works")
-
-    monkeypatch.setattr(rag_chain, "RateLimitError", FakeRateLimitError)
-
-    monkeypatch.setattr(
-        rag_chain,
-        "prepare_streaming_answer",
-        lambda *args, **kwargs: (FakeGroq(), [{"source": "test.pdf"}], "Test messages"),
-    )
-
-    monkeypatch.setattr(rag_chain, "get_ollama_llm", lambda: FakeOllama())
-
-    events = list(rag_chain.stream_answer(question="Test question", user_id="1"))
-
-    assert events[0]["type"] == "sources"
-    assert events[0]["sources"] == [{"source": "test.pdf"}]
-
-    tokens = [event["content"] for event in events if event["type"] == "token"]
-
-    assert "".join(tokens) == "Ollama fallback works"

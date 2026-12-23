@@ -74,14 +74,14 @@ from backend.document_management.collections import (
     delete_collection,
     assign_document_to_collection,
     get_collection_documents,
-    remove_document_from_collection,
 )
 
 router = APIRouter()
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-DOCUMENTS_DIR = PROJECT_ROOT / "documents"
+DOCUMENTS_DIR = Path(os.getenv("DOCUMENTS_DIR") or PROJECT_ROOT / "documents")
+
 DOCUMENTS_DIR.mkdir(parents=True, exist_ok=True)
 
 ALLOWED_EXTENSIONS = {".pdf", ".docx", ".txt"}

@@ -1,5 +1,6 @@
 import sqlite3
 import json
+import os
 import logging
 from pathlib import Path
 from datetime import datetime, timezone
@@ -8,7 +9,9 @@ logger = logging.getLogger(__name__)
 # Database configuration
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-DB_PATH = PROJECT_ROOT / "activity_logs.db"
+DATA_DIR = Path(os.getenv("DATA_DIR") or PROJECT_ROOT)
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+DB_PATH = DATA_DIR / "activity_logs.db"
 
 
 def get_activity_connection():
