@@ -590,3 +590,20 @@ Potential extensions include:
 ## License
 
 Add an appropriate license before distributing or publishing this project.
+
+## Testing Results
+
+The application includes automated tests covering:
+
+- Dense retrieval
+- BM25 keyword retrieval
+- Hybrid retrieval
+- Embedding model
+- Cross-Encoder reranking
+- RAG question-answering chain
+
+**Latest test execution:**
+
+```text
+72 passed
+```
