@@ -16,7 +16,7 @@ from pathlib import Path
 API_URL = st.secrets.get(
     "API_URL",
     os.getenv(
-        "API_URL", "https://governmental-value-wooden-notebook.trycloudflare.com"
+        "API_URL", "https://session-philadelphia-compare-vincent.trycloudflare.com"
     ),
 )
 
