@@ -8,6 +8,35 @@ The system supports multi-user authentication, document management, conversation
 
 Built with **FastAPI, Streamlit, LangChain, ChromaDB, and Ollama/Groq**.
 
+## Live Demo
+
+Try the deployed application:
+
+**[Launch AI Knowledge Assistant](https://knarasimha-ai-knowledge-assistant.streamlit.app/)**
+
+The frontend is hosted on Streamlit Community Cloud.
+The FastAPI backend is currently hosted locally and exposed
+through a Cloudflare Quick Tunnel. The backend computer and
+tunnel must remain active for the application to function.
+
+## Application Screenshots
+
+### Dashboard
+
+![Dashboard](screenshots/dashboard.png)
+
+### Document Management
+
+![Document Management](screenshots/document-management.png)
+
+### AI Question Answering
+
+![RAG Answer](screenshots/rag-answer.png)
+
+### Document Sharing
+
+![Document Sharing](screenshots/document-sharing.png)
+
 ## Key Features
 
 ### AI-powered document question answering
