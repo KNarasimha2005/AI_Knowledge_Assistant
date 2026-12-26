@@ -2,12 +2,14 @@ import json
 from datetime import datetime
 from urllib.parse import quote
 import os
+
 import requests
 import streamlit as st
 import csv
 import io
 import pandas as pd
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 
 # ==========================================
 # CONFIGURATION
@@ -15,10 +17,9 @@ from pathlib import Path
 
 API_URL = st.secrets.get(
     "API_URL",
-    os.getenv(
-        "API_URL", "https://session-philadelphia-compare-vincent.trycloudflare.com"
-    ),
+    os.getenv("API_URL", "http://127.0.0.1:8000"),
 )
+
 
 st.set_page_config(
     page_title="AI Knowledge Assistant",
@@ -160,6 +161,7 @@ def logout_user():
 def get_documents():
 
     try:
+
         response = requests.get(
             f"{API_URL}/documents",
             headers=auth_headers(),
@@ -184,6 +186,7 @@ def get_documents():
 def get_collections():
 
     try:
+
         response = requests.get(
             f"{API_URL}/collections",
             headers=auth_headers(),
@@ -725,6 +728,7 @@ def create_chat():
 def get_chats():
 
     try:
+
         response = requests.get(
             f"{API_URL}/chats",
             headers=auth_headers(),
@@ -1904,20 +1908,51 @@ def main_application():
 
         st.subheader("Uploaded Documents")
 
-        if st.button("🔄 Refresh Documents"):
+        if st.button("ðŸ”„ Refresh Documents"):
             st.rerun()
 
-        all_documents = get_documents()
+        headers = auth_headers()
+
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            documents_future = executor.submit(
+                requests.get, f"{API_URL}/documents", headers=headers, timeout=20
+            )
+            collections_future = executor.submit(
+                requests.get, f"{API_URL}/collections", headers=headers, timeout=20
+            )
+            shared_future = executor.submit(
+                requests.get, f"{API_URL}/documents/shared", headers=headers, timeout=30
+            )
+            chats_future = executor.submit(
+                requests.get, f"{API_URL}/chats", headers=headers, timeout=20
+            )
+
+            documents_response = documents_future.result()
+            collections_response = collections_future.result()
+            shared_response = shared_future.result()
+            chats_response = chats_future.result()
+
+        for response in (
+            documents_response,
+            collections_response,
+            shared_response,
+            chats_response,
+        ):
+            response.raise_for_status()
+
+        all_documents = documents_response.json().get("documents", [])
+        collections = collections_response.json().get("collections", [])
+        shared_result = shared_response.json()
+        chats = chats_response.json().get("chats", [])
 
         documents = list(all_documents)
-
         # ==================================
         # FILTER DOCUMENTS BY COLLECTION
         # ==================================
 
         collection_filter_options = {"All Collections": None}
 
-        for collection in get_collections():
+        for collection in collections:
 
             collection_filter_options[collection["name"]] = collection["collection_id"]
 
@@ -1944,8 +1979,6 @@ def main_application():
         # ==================================
 
         st.subheader("📚 Document Collections")
-
-        collections = get_collections()
 
         # CREATE COLLECTION
 
@@ -2785,7 +2818,7 @@ def main_application():
 
                     collection_options = {"No Collection": None}
 
-                    for collection in get_collections():
+                    for collection in collections:
 
                         collection_options[collection["name"]] = collection[
                             "collection_id"
@@ -3399,8 +3432,6 @@ def main_application():
 
         st.subheader("📂 Documents Shared With Me")
 
-        shared_result = get_shared_documents()
-
         shared_documents = shared_result.get("shared_documents", [])
 
         st.write(f"Total shared documents: {shared_result.get('total', 0)}")
@@ -3494,8 +3525,6 @@ def main_application():
 
                 st.rerun()
 
-        chats = get_chats()
-
         for chat in chats:
 
             col1, col2 = st.columns([4, 1])
@@ -3581,19 +3610,15 @@ def main_application():
                     mime="application/pdf",
                     key=f"download_preview_{preview_filename}",
                 )
-    # ======================================
-    # INITIALIZE CHAT
-    # ======================================
+        # ======================================
+        # INITIALIZE CHAT
+        # ======================================
 
-    if st.session_state.session_id is None:
+        if st.session_state.session_id is None:
 
-        st.session_state.session_id = create_chat()
+            st.warning("Create a new chat to start.")
 
-    if st.session_state.session_id is None:
-
-        st.warning("Create a new chat to start.")
-
-        return
+            return
 
     # ======================================
     # DISPLAY PREVIOUS MESSAGES

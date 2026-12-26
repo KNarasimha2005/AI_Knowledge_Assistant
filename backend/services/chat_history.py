@@ -1,6 +1,6 @@
-
 import sqlite3
 import os
+
 import uuid
 from pathlib import Path
 from datetime import datetime, timezone
@@ -26,7 +26,6 @@ def get_connection():
         raise
     finally:
         connection.close()
-
 
 
 def initialize_database():
@@ -58,9 +57,7 @@ def initialize_database():
         # Safely add summary column to existing databases
         columns = [
             row["name"]
-            for row in conn.execute(
-                "PRAGMA table_info(chat_sessions)"
-            ).fetchall()
+            for row in conn.execute("PRAGMA table_info(chat_sessions)").fetchall()
         ]
 
         if "summary" not in columns:
@@ -78,9 +75,7 @@ def initialize_database():
 def migrate_chat_sessions():
     with get_connection() as conn:
 
-        columns = conn.execute(
-            "PRAGMA table_info(chat_sessions)"
-        ).fetchall()
+        columns = conn.execute("PRAGMA table_info(chat_sessions)").fetchall()
 
         column_names = [column["name"] for column in columns]
 
@@ -96,17 +91,20 @@ def create_session(user_id):
     session_id = str(uuid.uuid4())
 
     with get_connection() as conn:
-        conn.execute("""
+        conn.execute(
+            """
             INSERT INTO chat_sessions
             (session_id, title, created_at, user_id, summary)
             VALUES (?, ?, ?, ?, ?)
-        """, (
-            session_id,
-            "New conversation",
-            datetime.now(timezone.utc).isoformat(),
-            user_id,
-            ""
-        ))
+        """,
+            (
+                session_id,
+                "New conversation",
+                datetime.now(timezone.utc).isoformat(),
+                user_id,
+                "",
+            ),
+        )
 
     return session_id
 
@@ -120,43 +118,45 @@ def save_message(session_id, role, content):
 
     with get_connection() as conn:
 
-        session = conn.execute("""
+        session = conn.execute(
+            """
             SELECT session_id
             FROM chat_sessions
             WHERE session_id = ?
-        """, (session_id,)).fetchone()
+        """,
+            (session_id,),
+        ).fetchone()
 
         if session is None:
             raise ValueError("Chat session does not exist.")
 
-        conn.execute("""
+        conn.execute(
+            """
             INSERT INTO chat_messages
             (session_id, role, content, created_at)
             VALUES (?, ?, ?, ?)
-        """, (
-            session_id,
-            role,
-            content,
-            created_at
-        ))
+        """,
+            (session_id, role, content, created_at),
+        )
 
         if role == "user":
-            conn.execute("""
+            conn.execute(
+                """
                 UPDATE chat_sessions
                 SET title = ?
                 WHERE session_id = ?
                 AND title = 'New conversation'
-            """, (
-                content[:60],
-                session_id
-            ))
+            """,
+                (content[:60], session_id),
+            )
 
 
 def get_chat_history(session_id, user_id):
 
     with get_connection() as conn:
 
-        rows = conn.execute("""
+        rows = conn.execute(
+            """
             SELECT role, content, created_at
             FROM chat_messages
             WHERE session_id = ?
@@ -168,84 +168,82 @@ def get_chat_history(session_id, user_id):
                 AND chat_sessions.user_id = ?
             )
             ORDER BY id ASC
-        """, (
-            session_id,
-            user_id
-        )).fetchall()
+        """,
+            (session_id, user_id),
+        ).fetchall()
 
     return [dict(row) for row in rows]
-
 
 
 def get_conversation_summary(session_id, user_id):
 
     with get_connection() as conn:
 
-        row = conn.execute("""
+        row = conn.execute(
+            """
             SELECT summary
             FROM chat_sessions
             WHERE session_id = ?
             AND user_id = ?
-        """, (
-            session_id,
-            user_id
-        )).fetchone()
+        """,
+            (session_id, user_id),
+        ).fetchone()
 
     if row:
         return row["summary"] or ""
 
     return ""
 
+
 def get_summary_checkpoint(session_id, user_id):
 
     with get_connection() as conn:
 
-        row = conn.execute("""
+        row = conn.execute(
+            """
             SELECT summary_last_message_id
             FROM chat_sessions
             WHERE session_id = ?
             AND user_id = ?
-        """, (
-            session_id,
-            user_id
-        )).fetchone()
+        """,
+            (session_id, user_id),
+        ).fetchone()
 
     if row:
         return row["summary_last_message_id"] or 0
 
     return 0
 
-def update_conversation_summary(
-    session_id,
-    user_id,
-    summary,
-    last_message_id=None
-):
+
+def update_conversation_summary(session_id, user_id, summary, last_message_id=None):
 
     with get_connection() as conn:
 
-        conn.execute("""
+        conn.execute(
+            """
             UPDATE chat_sessions
             SET summary = ?,
                 summary_last_message_id = ?
             WHERE session_id = ?
             AND user_id = ?
-        """, (
-            summary,
-            last_message_id,
-            session_id,
-            user_id
-        ))
+        """,
+            (summary, last_message_id, session_id, user_id),
+        )
+
+
 def get_all_sessions(user_id):
 
     with get_connection() as conn:
 
-        rows = conn.execute("""
+        rows = conn.execute(
+            """
             SELECT session_id, title, created_at
             FROM chat_sessions
             WHERE user_id = ?
             ORDER BY created_at DESC
-        """, (user_id,)).fetchall()
+        """,
+            (user_id,),
+        ).fetchall()
 
     return [dict(row) for row in rows]
 
@@ -254,15 +252,15 @@ def session_exists(session_id, user_id):
 
     with get_connection() as conn:
 
-        row = conn.execute("""
+        row = conn.execute(
+            """
             SELECT 1
             FROM chat_sessions
             WHERE session_id = ?
             AND user_id = ?
-        """, (
-            session_id,
-            user_id
-        )).fetchone()
+        """,
+            (session_id, user_id),
+        ).fetchone()
 
     return row is not None
 
@@ -271,28 +269,24 @@ def delete_session(session_id, user_id):
 
     with get_connection() as conn:
 
-        cursor = conn.execute("""
+        cursor = conn.execute(
+            """
             DELETE FROM chat_sessions
             WHERE session_id = ?
             AND user_id = ?
-        """, (
-            session_id,
-            user_id
-        ))
+        """,
+            (session_id, user_id),
+        )
 
     return cursor.rowcount > 0
 
 
-def get_messages_to_summarize(
-    session_id,
-    user_id,
-    last_message_id,
-    keep_recent=10
-):
+def get_messages_to_summarize(session_id, user_id, last_message_id, keep_recent=10):
 
     with get_connection() as conn:
 
-        rows = conn.execute("""
+        rows = conn.execute(
+            """
             SELECT id, role, content
             FROM chat_messages
             WHERE session_id = ?
@@ -305,11 +299,9 @@ def get_messages_to_summarize(
                 AND chat_sessions.user_id = ?
             )
             ORDER BY id ASC
-        """, (
-            session_id,
-            last_message_id,
-            user_id
-        )).fetchall()
+        """,
+            (session_id, last_message_id, user_id),
+        ).fetchall()
 
     messages = [dict(row) for row in rows]
 
@@ -317,6 +309,7 @@ def get_messages_to_summarize(
         return []
 
     return messages[:-keep_recent]
+
 
 # Initialize and migrate database
 initialize_database()

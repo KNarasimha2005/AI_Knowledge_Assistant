@@ -39,3 +39,6 @@ Thumbs.db
 # Runtime application data
 collections.json
 document_registry.json
+
+# Streamlit secrets
+.streamlit/secrets.toml

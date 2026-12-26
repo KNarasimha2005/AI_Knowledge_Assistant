@@ -1,5 +1,6 @@
 import os
 import sqlite3
+
 from pathlib import Path
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -142,7 +143,6 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
 
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-
         user_id = int(payload["sub"])
 
     except (jwt.InvalidTokenError, KeyError, ValueError):
@@ -155,7 +155,7 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
             SELECT id, username, email
             FROM users
             WHERE id = ?
-        """,
+            """,
             (user_id,),
         ).fetchone()
 
