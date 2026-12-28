@@ -15,9 +15,9 @@ Try the deployed application:
 **[Launch AI Knowledge Assistant](https://knarasimha-ai-knowledge-assistant.streamlit.app/)**
 
 The frontend is hosted on Streamlit Community Cloud.
-The FastAPI backend is currently hosted locally and exposed
-through a Cloudflare Quick Tunnel. The backend computer and
-tunnel must remain active for the application to function.
+The FastAPI backend runs locally and is exposed
+through an ngrok tunnel. The backend computer and
+ngrok tunnel must remain active for the application to function.
 
 ## Application Screenshots
 
@@ -243,7 +243,7 @@ AI_Knowledge_Assistant/
 | |-- test_reranker.py
 |
 |-- requirements.txt
-|-- .env
+|-- .env.example
 |-- README.md
 ```
 
@@ -374,7 +374,7 @@ The Hugging Face embedding model and Cross-Encoder model are downloaded automati
 Start FastAPI:
 
 ```powershell
-uvicorn backend.main:app --port 8000 --log-level debug
+uvicorn backend.main:app --port 8000 --log-level info
 ```
 
 Backend URL:
